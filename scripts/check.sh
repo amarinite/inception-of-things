@@ -2,40 +2,7 @@
 # verify this computer can run the outer VM
 set -u
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CONFIG="$ROOT/config.env"
- 
-# Defaults (config.env can override any of these)
-VM_NAME="inception-of-things"
-SSH_PUBKEY="$HOME/.ssh/id_ed25519.pub"
-DATA_DIR="$HOME/sgoinfre/inception-of-things" 
-
-BASE_SSH_PORT=2222
-MIN_FREE_GB=20
-
-if [[ -f "$CONFIG" ]]; then
-  # shellcheck source=/dev/null
-  source "$CONFIG"
-fi
-
-SSH_PUBKEY="${SSH_PUBKEY/#\~/$HOME}"   # allow "~/..." in config.env
-SSH_PORT=$(( BASE_SSH_PORT))
-PIDFILE="$DATA_DIR/$VM_NAME.pid"     # up.sh starts QEMU with -pidfile pointing here
- 
-QEMU="qemu-system-x86_64"
-
-# ---------------------------------------------------------------------------
-# Output helpers
-# ---------------------------------------------------------------------------
-if [[ -t 1 ]]; then GREEN=$'\e[32m'; RED=$'\e[31m'; YELLOW=$'\e[33m'; RESET=$'\e[0m'
-else                GREEN="";        RED="";        YELLOW="";        RESET=""; fi
- 
-FAILED=0
-ok()      { printf '%s✔%s %s\n' "$GREEN" "$RESET" "$1"; }
-fail()    { printf '%s✘%s %-30s → %s\n' "$RED" "$RESET" "$1" "$2"; FAILED=$((FAILED + 1)); }
-warn()    { printf '%s!%s %-30s → %s\n' "$YELLOW" "$RESET" "$1" "$2"; }
-section() { printf '\n== %s ==\n' "$1"; }
-have()    { command -v "$1" >/dev/null 2>&1; }
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh" 
 
 # ---------------------------------------------------------------------------
 # Required tools

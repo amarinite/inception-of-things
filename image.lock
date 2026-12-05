@@ -1,1 +1,4 @@
-# the exact image URL and its checksum
+IMAGE_RELEASE=20261130-2678
+IMAGE_NAME=debian-13-generic-amd64-20261130-2678.qcow2
+IMAGE_URL=https://cloud.debian.org/images/cloud/trixie/20261130-2678/debian-13-generic-amd64-20261130-2678.qcow2
+IMAGE_SHA512=34df5beb4e112480ee30c205083cc0890ca2b9f27471b15dcf183799c3c5a547ce0b5fa75fcf1447a353ba077a9da1fee2820ef147027a977c57ffc3f8fe7af0

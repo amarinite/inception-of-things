@@ -1,0 +1,43 @@
+# settings and helpers shared by every script
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CONFIG="$ROOT/config.env"
+LOCKFILE="$ROOT/image.lock"
+
+VM_NAME="inception-of-things"
+SSH_PUBKEY="$HOME/.ssh/id_ed25519.pub"
+DATA_DIR="$HOME/goinfre/inception-of-things"
+RUN_DIR=""
+VM_CPUS=2
+VM_RAM_MB=4192
+VM_DISK_GB=30
+
+if [[ -f "$CONFIG" ]]; then
+  # shellcheck source=/dev/null
+  source "$CONFIG"
+fi
+
+SSH_PUBKEY="${SSH_PUBKEY/#\~/$HOME}"
+DATA_DIR="${DATA_DIR/#\~/$HOME}"
+RUN_DIR="${RUN_DIR/#\~/$HOME}"
+
+SSH_PORT=2222
+IMAGES_DIR="$DATA_DIR/images"
+VM_DIR="$DATA_DIR/$VM_NAME"
+PIDFILE="$RUN_DIR/$VM_NAME.pid"
+QEMU="qemu-system-x86_64"
+
+# ---------------------------------------------------------------------------
+# Output helpers
+# ---------------------------------------------------------------------------
+if [[ -t 1 ]]; then GREEN=$'\e[32m'; RED=$'\e[31m'; YELLOW=$'\e[33m'; RESET=$'\e[0m'
+else                GREEN="";        RED="";        YELLOW="";        RESET=""; fi
+
+FAILED=0
+ok()      { printf '%s✔%s %s\n' "$GREEN" "$RESET" "$1"; }
+fail()    { printf '%s✘%s %-30s → %s\n' "$RED" "$RESET" "$1" "$2"; FAILED=$((FAILED + 1)); }
+warn()    { printf '%s!%s %-30s → %s\n' "$YELLOW" "$RESET" "$1" "$2"; }
+section() { printf '\n== %s ==\n' "$1"; }
+step()    { printf '%s→%s %s\n' "$GREEN" "$RESET" "$1"; }
+die()     { printf '%s✘ %s%s\n' "$RED" "$1" "$RESET" >&2; exit 1; }
+have()    { command -v "$1" >/dev/null 2>&1; }
