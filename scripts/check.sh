@@ -16,7 +16,6 @@ TOOLS=(
   "curl|need to have package curl"
   "sha256sum|need to have package coreutils"
   "ssh|need to have package openssh-client"
-  "ansible-playbook|pipx install --include-deps ansible"
 )
 
 for entry in "${TOOLS[@]}"; do
@@ -90,7 +89,7 @@ section "Your setup"
 if [[ -f "$CONFIG" ]]; then
   ok "config.env"
 else
-  fail "config.env" "run: cp config.example.env config.env (then edit it)"
+  ok "config.env (not present, using defaults)"
 fi
  
 if [[ -f "$SSH_PUBKEY" ]]; then

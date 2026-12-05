@@ -9,8 +9,9 @@ SSH_PUBKEY="$HOME/.ssh/id_ed25519.pub"
 DATA_DIR="$HOME/goinfre/inception-of-things"
 RUN_DIR=""
 VM_CPUS=2
-VM_RAM_MB=4192
-VM_DISK_GB=30
+VM_RAM_MB=4096
+VM_DISK_GB=60
+SSH_PORT=2222
 
 if [[ -f "$CONFIG" ]]; then
   # shellcheck source=/dev/null
@@ -21,9 +22,9 @@ SSH_PUBKEY="${SSH_PUBKEY/#\~/$HOME}"
 DATA_DIR="${DATA_DIR/#\~/$HOME}"
 RUN_DIR="${RUN_DIR/#\~/$HOME}"
 
-SSH_PORT=2222
 IMAGES_DIR="$DATA_DIR/images"
-VM_DIR="$DATA_DIR/$VM_NAME"
+VM_DIR="$DATA_DIR/vm"
+RUN_DIR="${RUN_DIR:-$VM_DIR/run}"
 PIDFILE="$RUN_DIR/$VM_NAME.pid"
 QEMU="qemu-system-x86_64"
 
