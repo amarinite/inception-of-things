@@ -1,0 +1,4 @@
+
+
+up: 
+	@./scripts/up.sh
