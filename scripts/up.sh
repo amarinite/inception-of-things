@@ -1,0 +1,1 @@
+# download+verify → overlay disk → cloud-init 
