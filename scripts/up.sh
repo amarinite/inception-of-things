@@ -19,3 +19,12 @@ else
     rm -f "$BASE_IMAGE.part"; die "Checksum mismatch …"
   fi
 fi
+
+mkdir -p "$VM_DIR"
+
+if [[ -f "$DISK" ]]; then
+  ok "Disk $DISK (already exists)"
+else
+  qemu-img create -q -f qcow2 -F qcow2 -b "$BASE_IMAGE" "$DISK" "${VM_DISK_GB}G"
+  ok "Disk created (up to ${VM_DISK_GB} GB, based on $IMAGE_NAME)"
+fi
