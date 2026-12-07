@@ -28,3 +28,23 @@ else
   qemu-img create -q -f qcow2 -F qcow2 -b "$BASE_IMAGE" "$DISK" "${VM_DISK_GB}G"
   ok "Disk created (up to ${VM_DISK_GB} GB, based on $IMAGE_NAME)"
 fi
+
+if [[ -f "$SEED_ISO" ]]; then
+  ok "cloud-init seed (already built)"
+else
+  step "Building cloud-init seed"
+  mkdir -p "$SEED_DIR"
+
+  export VM_NAME VM_USER
+  export SSH_KEY="$(cat "$SSH_PUBKEY")"
+
+  for f in user-data meta-data; do
+    envsubst '${VM_NAME} ${VM_USER} ${SSH_KEY}' \
+      < "$ROOT/cloud-init/$f" > "$SEED_DIR/$f"
+  done
+
+  xorriso -as mkisofs -quiet -output "$SEED_ISO" -volid cidata -joliet -rock \
+      "$SEED_DIR/user-data" "$SEED_DIR/meta-data"
+  
+  ok "cloud-init seed built"
+fi
