@@ -32,6 +32,16 @@ RUN_DIR="${RUN_DIR:-$VM_DIR/run}"
 PIDFILE="$RUN_DIR/$VM_NAME.pid"
 QEMU="qemu-system-x86_64"
 
+QMP_SOCK="$RUN_DIR/$VM_NAME.qmp"
+SERIAL_LOG="$RUN_DIR/console.log"
+
+# True if QEMU process is alive
+vm_running() {
+  [[ -f "$PIDFILE" ]] || return 1
+  local pid; pid="$(cat "$PIDFILE" 2>/dev/null)"
+  [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null && grep -q qemu "/proc/$pid/comm" 2>/dev/null
+}
+
 # ---------------------------------------------------------------------------
 # Output helpers
 # ---------------------------------------------------------------------------
