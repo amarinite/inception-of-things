@@ -1,5 +1,6 @@
 
 init: check
+	@./scripts/init.sh
 	@./scripts/up.sh
 
 up:
@@ -14,4 +15,7 @@ ssh:
 down:
 	@./scripts/down.sh
 
-.PHONY: up check ssh down
+reset:
+	@./scripts/reset.sh
+
+.PHONY: init up check ssh down reset
