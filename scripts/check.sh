@@ -16,6 +16,8 @@ TOOLS=(
   "curl|need to have package curl"
   "sha256sum|need to have package coreutils"
   "ssh|need to have package openssh-client"
+  "envsubst|need to have package gettext-base"
+  "xorriso|need to have package xorriso"
 )
 
 for entry in "${TOOLS[@]}"; do
@@ -23,15 +25,6 @@ for entry in "${TOOLS[@]}"; do
   fix="${entry#*|}"
   if have "$cmd"; then ok "$cmd"; else fail "$cmd" "$fix"; fi
 done
-
-# Either of these can build the cloud-init ISO
-if have cloud-localds; then
-  ok "cloud-localds"
-elif have xorriso; then
-  ok "xorriso (for the cloud-init ISO)"
-else
-  fail "cloud-localds / xorriso" "ask an admin for package cloud-image-utils or xorriso"
-fi
 
 # ---------------------------------------------------------------------------
 # QEMU features we rely on
@@ -92,7 +85,7 @@ else
   ok "config.env (not present, using defaults)"
 fi
  
-if [[ -f "$SSH_PUBKEY" ]]; then
+if [[ -s "$SSH_PUBKEY" ]]; then
   ok "SSH key $SSH_PUBKEY"
 else
   fail "SSH key $SSH_PUBKEY" "create one: ssh-keygen -t ed25519 (or fix SSH_PUBKEY in config.env)"

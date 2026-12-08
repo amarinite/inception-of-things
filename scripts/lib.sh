@@ -5,7 +5,7 @@ CONFIG="$ROOT/config.env"
 LOCKFILE="$ROOT/image.lock"
 
 VM_NAME="inception-of-things"
-VM_USER="iot"
+VM_USER="$(whoami)"
 SSH_PUBKEY="$HOME/.ssh/id_ed25519.pub"
 DATA_DIR="$HOME/goinfre/inception-of-things"
 RUN_DIR=""
@@ -34,6 +34,14 @@ QEMU="qemu-system-x86_64"
 
 QMP_SOCK="$RUN_DIR/$VM_NAME.qmp"
 SERIAL_LOG="$RUN_DIR/console.log"
+
+# Shared by ssh.sh and down.sh
+SSH_OPTS=(
+  -p "$SSH_PORT"
+  -i "${SSH_PUBKEY%.pub}"
+  -o UserKnownHostsFile="$VM_DIR/known_hosts"
+  -o StrictHostKeyChecking=accept-new
+)
 
 # True if QEMU process is alive
 vm_running() {
