@@ -14,7 +14,7 @@ TOOLS=(
   "$QEMU|need to have qemu-system-x86"
   "qemu-img|need to have package qemu-img"
   "curl|need to have package curl"
-  "sha256sum|need to have package coreutils"
+  "sha512sum|need to have package coreutils"
   "ssh|need to have package openssh-client"
   "envsubst|need to have package gettext-base"
   "xorriso|need to have package xorriso"
