@@ -1,1 +1,64 @@
-# the list of what the VM should end up with
+# Sets up the outer VM (Debian 13) so it can run Vagrant + libvirt + Ansible.
+# Run from the campus PC, with the outer VM running (make up):
+#   ansible-playbook -i ansible/inventory ansible/playbook.yml
+
+- hosts: outer
+  become: true
+
+  vars:
+    outer_packages:
+      - vagrant
+      - vagrant-libvirt
+      - libvirt-daemon-system
+      - libvirt-clients      # provides virsh
+      - qemu-system-x86
+      - ansible              # runs the inner VMs' playbook (k3s.yml)
+      - libguestfs-tools     # virt-customize, to build the box
+      - qemu-utils           # qemu-img
+      - openssl              # generate K3S_TOKEN
+      - rsync                # copy the project in from the campus PC
+
+  tasks:
+    # ---------- Install ----------
+    - name: Install outer VM packages
+      apt:
+        name: "{{ outer_packages }}"
+        state: present
+        update_cache: true
+        lock_timeout: 900    # wait up to 15 min if another apt is running
+
+    - name: Add user to libvirt and kvm groups
+      user:
+        name: "{{ ansible_user }}"
+        groups: [libvirt, kvm]
+        append: true
+      # In --check mode the libvirt group doesn't exist yet (package not installed)
+      ignore_errors: "{{ ansible_check_mode }}"
+
+    # libvirtd is socket-activated: the socket stays up, the daemon starts on
+    # demand and exits after 120 s idle. Managing the socket keeps re-runs at changed=0.
+    - name: Make sure libvirt socket is active
+      service:
+        name: libvirtd.socket
+        state: started
+        enabled: true
+      ignore_errors: "{{ ansible_check_mode }}"
+
+    # ---------- Verify (run as the normal user, change nothing) ----------
+    - name: /dev/kvm exists
+      stat:
+        path: /dev/kvm
+      register: kvm
+      failed_when: not kvm.stat.exists
+
+    - name: libvirt works without sudo
+      become: false
+      command: virsh -c qemu:///system list
+      changed_when: false
+
+    - name: vagrant-libvirt plugin is installed
+      become: false
+      command: vagrant plugin list
+      register: plugins
+      changed_when: false
+      failed_when: "'vagrant-libvirt' not in plugins.stdout"
