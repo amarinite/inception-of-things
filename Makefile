@@ -2,7 +2,7 @@
 init: check
 	@./scripts/init.sh
 	@./scripts/up.sh
-	@./scripts/copy.sh
+
 
 up:
 	@./scripts/up.sh

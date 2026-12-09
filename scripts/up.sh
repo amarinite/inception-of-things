@@ -21,6 +21,7 @@ else
     -m "$VM_RAM_MB" \
     -drive file="$DISK",if=virtio,format=qcow2 \
     -drive file="$SEED_ISO",format=raw,media=cdrom,readonly=on \
+    -virtfs local,path="$ROOT",mount_tag=repo,security_model=none,readonly=on \
     -netdev user,id=net0,hostfwd=tcp:127.0.0.1:"$SSH_PORT"-:22 \
     -device virtio-net-pci,netdev=net0 \
     -device virtio-rng-pci \

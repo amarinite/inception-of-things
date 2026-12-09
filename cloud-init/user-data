@@ -10,10 +10,13 @@ users:
     ssh_authorized_keys:
       - ${SSH_KEY}
 
+mounts:
+  - [repo, /mnt/repo, 9p, "trans=virtio,version=9p2000.L,msize=262144,ro,nofail", "0", "0"]
+
 ssh_pwauth: false
 
 package_update: true
 packages:
   - python3
-  - rsync
   - tree
+  - ansible
