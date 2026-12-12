@@ -1,64 +1,146 @@
-# Sets up the outer VM (Debian 13) so it can run Vagrant + libvirt + Ansible.
-# Run from the campus PC, with the outer VM running (make up):
-#   ansible-playbook -i ansible/inventory ansible/playbook.yml
+# Provisions the outer VM itself
+# Safe to run again at any time: every task only changes what isn't already right.
 
-- hosts: outer
+- name: Outer VM
+  hosts: localhost
+  connection: local
   become: true
 
   vars:
-    outer_packages:
-      - vagrant
-      - vagrant-libvirt
-      - libvirt-daemon-system
-      - libvirt-clients      # provides virsh
-      - qemu-system-x86
-      - ansible              # runs the inner VMs' playbook (k3s.yml)
-      - libguestfs-tools     # virt-customize, to build the box
-      - qemu-utils           # qemu-img
-      - openssl              # generate K3S_TOKEN
-      # - rsync                # copy the project in from the campus PC
+    vm_user: "{{ lookup('env', 'USER') }}"
+    kubectl_version: "v1.37.4"
+    k3d_version: "v5.9.0"
+    swap_size_mb: 2048
 
   tasks:
-    # ---------- Install ----------
-    - name: Install outer VM packages
-      apt:
-        name: "{{ outer_packages }}"
-        state: present
-        update_cache: true
-        lock_timeout: 900    # wait up to 15 min if another apt is running
+    - name: Install base packages
+      ansible.builtin.apt:
+        name: [curl]
 
-    - name: Add user to libvirt and kvm groups
-      user:
-        name: "{{ ansible_user }}"
-        groups: [libvirt, kvm]
+
+    - name: Create swap file
+      ansible.builtin.command: "fallocate -l {{ swap_size_mb }}M /swapfile"
+      args:
+        creates: /swapfile
+
+    - name: Restrict swap file permissions
+      ansible.builtin.file:
+        path: /swapfile
+        mode: "0600"
+
+    - name: Format swap file
+      ansible.builtin.command: mkswap /swapfile
+      changed_when: true
+      when: ansible_swaptotal_mb == 0
+
+    - name: Enable swap on every boot
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        line: "/swapfile none swap sw 0 0"
+
+    - name: Enable swap now
+      ansible.builtin.command: swapon -a
+      when: ansible_swaptotal_mb == 0
+      changed_when: true
+
+    - name: Prefer RAM, use swap only under memory pressure
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/99-swappiness.conf
+        content: "vm.swappiness = 10\n"
+        mode: "0644"
+      register: swappiness
+
+    - name: Apply it now
+      ansible.builtin.command: sysctl -p /etc/sysctl.d/99-swappiness.conf
+      when: swappiness.changed
+
+
+    - name: Install QEMU and libvirt
+      ansible.builtin.apt:
+        name: [qemu-system-x86, libvirt-daemon-system]
+
+    - name: Let the user manage VMs without sudo
+      ansible.builtin.user:
+        name: "{{ vm_user }}"
+        groups: [libvirt]
         append: true
-      # In --check mode the libvirt group doesn't exist yet (package not installed)
-      ignore_errors: "{{ ansible_check_mode }}"
 
-    # libvirtd is socket-activated: the socket stays up, the daemon starts on
-    # demand and exits after 120 s idle. Managing the socket keeps re-runs at changed=0.
-    - name: Make sure libvirt socket is active
-      service:
-        name: libvirtd.socket
-        state: started
-        enabled: true
-      ignore_errors: "{{ ansible_check_mode }}"
 
-    # ---------- Verify (run as the normal user, change nothing) ----------
-    - name: /dev/kvm exists
-      stat:
-        path: /dev/kvm
-      register: kvm
-      failed_when: not kvm.stat.exists
+    # - name: Start the default network
+    #   ansible.builtin.command: virsh -c qemu:///system net-start default
+    #   when: default_net.stdout is search('Active:\\s+no')
 
-    - name: libvirt works without sudo
+    # - name: Start the default network on every boot
+    #   ansible.builtin.command: virsh -c qemu:///system net-autostart default
+    #   when: default_net.stdout is search('Autostart:\\s+no')
+
+
+    - name: Add HashiCorp's package repository and signing key
+      ansible.builtin.deb822_repository:
+        name: hashicorp
+        uris: https://apt.releases.hashicorp.com
+        suites: "{{ ansible_distribution_release }}"
+        components: main
+        signed_by: https://apt.releases.hashicorp.com/gpg
+
+    - name: Install Vagrant, and what the libvirt plugin needs to build
+      ansible.builtin.apt:
+        name: [vagrant, build-essential, pkg-config, libvirt-dev]
+        update_cache: true
+
+    - name: Check installed Vagrant plugins
+      ansible.builtin.command: vagrant plugin list
       become: false
-      command: virsh -c qemu:///system list
+      register: vagrant_plugins
       changed_when: false
 
-    - name: vagrant-libvirt plugin is installed
+    - name: Install the vagrant-libvirt plugin
+      ansible.builtin.command: vagrant plugin install vagrant-libvirt
       become: false
-      command: vagrant plugin list
-      register: plugins
-      changed_when: false
-      failed_when: "'vagrant-libvirt' not in plugins.stdout"
+      when: "'vagrant-libvirt' not in vagrant_plugins.stdout"
+
+    - name: Vagrant settings for every login
+      ansible.builtin.copy:
+        dest: /etc/profile.d/vagrant.sh
+        mode: "0644"
+        content: |
+          # Use libvirt for inner VMs
+          export VAGRANT_DEFAULT_PROVIDER=libvirt
+          # The repo is read-only here: keep each project's .vagrant state in the
+          # home folder, one folder per project (p1 and p2 both have a <login>S VM)
+          vagrant() {
+            VAGRANT_DOTFILE_PATH="$HOME/.vagrant-state/${PWD##*/}" command vagrant "$@"
+          }
+
+
+    # - name: Install Docker
+    #   ansible.builtin.apt:
+    #     name: docker.io
+
+    # - name: Let the user run Docker without sudo
+    #   ansible.builtin.user:
+    #     name: "{{ vm_user }}"
+    #     groups: [docker]
+    #     append: true
+
+    # - name: Install kubectl (checked against its official checksum)
+    #   ansible.builtin.get_url:
+    #     url: "https://dl.k8s.io/release/{{ kubectl_version }}/bin/linux/amd64/kubectl"
+    #     checksum: "sha256:https://dl.k8s.io/release/{{ kubectl_version }}/bin/linux/amd64/kubectl.sha256"
+    #     dest: /usr/local/bin/kubectl
+    #     mode: "0755"
+
+    # - name: Install k3d
+    #   ansible.builtin.get_url:
+    #     url: "https://github.com/k3d-io/k3d/releases/download/{{ k3d_version }}/k3d-linux-amd64"
+    #     dest: /usr/local/bin/k3d
+    #     mode: "0755"
+
+
+    - name: Shortcut ~/repo to the shared folder
+      ansible.builtin.file:
+        src: /mnt/repo
+        dest: "/home/{{ vm_user }}/repo"
+        state: link
+        force: true
+      become: false
