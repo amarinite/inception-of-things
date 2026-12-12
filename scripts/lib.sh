@@ -39,8 +39,11 @@ SERIAL_LOG="$RUN_DIR/console.log"
 SSH_OPTS=(
   -p "$SSH_PORT"
   -i "${SSH_PUBKEY%.pub}"
+  -o IdentitiesOnly=yes
   -o UserKnownHostsFile="$VM_DIR/known_hosts"
   -o StrictHostKeyChecking=accept-new
+  -o ConnectTimeout=5
+  -o LogLevel=ERROR
 )
 
 # True if QEMU process is alive

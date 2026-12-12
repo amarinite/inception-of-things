@@ -33,3 +33,17 @@ else
 
   ok "VM started (pid $(cat "$PIDFILE")), SSH forwarded to 127.0.0.1:$SSH_PORT"
 fi
+
+step "Waiting for SSH on port $SSH_PORT (first boot takes a minute)"
+for _ in $(seq 1 60); do
+  ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$VM_USER@127.0.0.1" true 2>/dev/null && break
+  vm_running || die "The VM stopped while booting. See $SERIAL_LOG"
+  sleep 5
+done
+ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$VM_USER@127.0.0.1" true 2>/dev/null \
+  || die "SSH didn't answer after 5 minutes. See $SERIAL_LOG"
+ok "SSH is up"
+
+ssh "${SSH_OPTS[@]}" "$VM_USER@127.0.0.1" '
+  cloud-init status --wait >/dev/null
+  cd /mnt/repo/ansible && ansible-playbook playbook.yml'

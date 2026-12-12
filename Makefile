@@ -25,4 +25,4 @@ down:
 reset:
 	@./scripts/reset.sh
 
-.PHONY: init up check ssh down reset
+.PHONY: init up check ssh down reset copy box
