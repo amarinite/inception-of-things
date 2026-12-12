@@ -16,7 +16,7 @@
       - libguestfs-tools     # virt-customize, to build the box
       - qemu-utils           # qemu-img
       - openssl              # generate K3S_TOKEN
-      - rsync                # copy the project in from the campus PC
+      # - rsync                # copy the project in from the campus PC
 
   tasks:
     # ---------- Install ----------
