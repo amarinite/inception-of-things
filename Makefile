@@ -2,7 +2,7 @@
 init: check
 	@./scripts/init.sh
 	@./scripts/up.sh
-
+	@./scripts/box.sh
 
 up:
 	@./scripts/up.sh
@@ -16,6 +16,9 @@ ssh:
 copy:
 	@./scripts/copy.sh
 
+box:
+	@./scripts/box.sh
+	
 down:
 	@./scripts/down.sh
 
