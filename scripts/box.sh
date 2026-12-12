@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BASE_DIR="$PWD/p1/vagrant_box"
+BASE_DIR="$PWD/vagrant_box"
 PACKER_DIR="$BASE_DIR/packer_tmp"
 
 mkdir -p "$PACKER_DIR" && cd "$PACKER_DIR"

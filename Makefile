@@ -17,9 +17,6 @@ ssh:
 
 copy:
 	@./scripts/copy.sh
-
-box:
-	@./scripts/box.sh
 	
 down:
 	@./scripts/down.sh
