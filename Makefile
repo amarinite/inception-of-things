@@ -2,6 +2,8 @@
 init: check
 	@./scripts/init.sh
 	@./scripts/up.sh
+
+box:
 	@./scripts/box.sh
 
 up:
