@@ -6,7 +6,7 @@
 packer {
 	required_plugins {
 		qemu = {
-			version = "1.1.8"
+			version = ">= 1.1.0"
 			source  = "github.com/hashicorp/qemu"
 		}
 		vagrant = {
@@ -23,18 +23,23 @@ packer {
 // Vagrant credentials for first boot
 
 source "qemu" "trixie_minimal" {
-	iso_url			= "https://cloud.debian.org/images/cloud/trixie/20250806-2196/debian-13-genericcloud-arm64-20250806-2196.qcow2"
-	iso_checksum	= "sha512:46b316ae3c0272ad2bea82b19cdc567bb7904abc1cbec3102c8528c234845b21c11a5361e9e10b129001cca25e03148fa571709f47a0a7d10e28d5b7fc70de2f"
+	boot_wait = "2s"
+
+	iso_url			= "https://cloud.debian.org/images/cloud/trixie/daily/latest/debian-13-genericcloud-amd64-daily.qcow2"
+	iso_checksum	= "file:https://cloud.debian.org/images/cloud/trixie/daily/latest/SHA512SUMS"
 	disk_image		= true
 
-	memory		= 512
-	cpus		= 1
+	memory		= 1024
+	cpus		= 2
 	format		= "qcow2"
 	accelerator	= "kvm"
 
-	http_directory		= "http"
+	cd_files	= ["${path.root}/http/meta-data", "${path.root}/http/user-data"]
+	cd_label	= "cidata"
+
+	http_directory   = "${path.root}/http"
 	ssh_username		= "vagrant"
-	ssh_assword			= "vagrant"
+	ssh_password		= "vagrant"
 	shutdown_command	= "sudo shutdown -P now"
 	headless			= true
 }
@@ -45,29 +50,26 @@ source "qemu" "trixie_minimal" {
 
 build {
 	name = "debian-trixie-p1"
-	sources = ["source.quemu.trixie_minimal"]
+	sources = ["source.qemu.trixie_minimal"]
 
-	provisioner = "shell" {
+	provisioner "shell" {
 		inline = [
+			"sudo cloud-init status --wait || true",
 			"sudo apt-get clean",
-			"sudo apt-get autoremove -y",
 			"sudo rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*",
 			"sudo cloud-init clean",
-			"sudo dd if=/dev/zero of=/EMPTY bs=1M || true",
-			"sudo rm -f /EMPTY",
+			"sudo fstrim -av || true",
 			"sync"
 		]
 	}
-}
-
-
 // Formatting the VM as .box for future use.
-
-post-processor "vagrant" {
-	output				= "debian-trixie-p1.box"
-	compression_level	= 9
+	post-processors {
+		post-processor "vagrant" {
+			output				= "debian-trixie.box"
+			compression_level	= 1
+		}
+	}
 }
-
 
 // Per crear la box necesitarem:
 
