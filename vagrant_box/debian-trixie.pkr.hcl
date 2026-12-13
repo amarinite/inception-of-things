@@ -25,8 +25,8 @@ packer {
 source "qemu" "trixie_minimal" {
 	boot_wait = "2s"
 
-	iso_url			= "https://cloud.debian.org/images/cloud/trixie/daily/latest/debian-13-genericcloud-amd64-daily.qcow2"
-	iso_checksum	= "file:https://cloud.debian.org/images/cloud/trixie/daily/latest/SHA512SUMS"
+	iso_url			= "https://cloud.debian.org/images/cloud/trixie/20250806-2196/debian-13-genericcloud-amd64-20250806-2196.qcow2"
+	iso_checksum	= "file:https://cloud.debian.org/images/cloud/trixie/20250806-2196/SHA512SUMS"
 	disk_image		= true
 
 	memory		= 1024
@@ -37,7 +37,7 @@ source "qemu" "trixie_minimal" {
 	cd_files	= ["${path.root}/http/meta-data", "${path.root}/http/user-data"]
 	cd_label	= "cidata"
 
-	http_directory   = "${path.root}/http"
+	# http_directory   = "${path.root}/http"
 	ssh_username		= "vagrant"
 	ssh_password		= "vagrant"
 	shutdown_command	= "sudo shutdown -P now"
@@ -55,9 +55,15 @@ build {
 	provisioner "shell" {
 		inline = [
 			"sudo cloud-init status --wait || true",
+			"sudo sed -i 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen && sudo locale-gen",
+			"sudo mkdir -p /etc/network/interfaces.d /etc/systemd/network",
+			"sudo bash -c 'echo \"source /etc/network/interfaces.d/*\" > /etc/network/interfaces'",
+			"sudo bash -c 'cat <<EOF > /etc/systemd/network/99-vagrant-dhcp.network\n[Match]\nName=ens5 enp1s0 ens3 eth0\n\n[Network]\nDHCP=yes\n\n[DHCPv4]\nClientIdentifier=mac\nEOF'",
 			"sudo apt-get clean",
 			"sudo rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*",
 			"sudo cloud-init clean",
+			"sudo truncate -s 0 /etc/machine-id",
+			"sudo rm -f /var/lib/dbus/machine-id",
 			"sudo fstrim -av || true",
 			"sync"
 		]
@@ -66,7 +72,7 @@ build {
 	post-processors {
 		post-processor "vagrant" {
 			output				= "debian-trixie.box"
-			compression_level	= 1
+			compression_level	= 0
 		}
 	}
 }
