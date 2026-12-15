@@ -2,12 +2,16 @@
 init: check
 	@./scripts/init.sh
 	@./scripts/up.sh
+	@./scripts/provision.sh
 
 box:
 	@./scripts/box.sh
 
 up:
 	@./scripts/up.sh
+
+provision:
+	@./scripts/provision.sh
 
 check:
 	@./scripts/check.sh
@@ -24,4 +28,4 @@ down:
 reset:
 	@./scripts/reset.sh
 
-.PHONY: init up check ssh down reset copy box
+.PHONY: init up provision check ssh down reset copy box
