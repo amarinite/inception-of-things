@@ -1,0 +1,23 @@
+LOGIN = ENV["USER"]
+SERVER_IP = "192.168.56.110"
+BOX_FILE  = File.expand_path("../vagrant_box/debian-trixie.box", __dir__)
+
+Vagrant.configure("2") do |config|
+    config.vm.box = "debian-trixie"
+    config.vm.box_url = "file://#{BOX_FILE}"
+    config.vm.box_check_update = false
+    config.vm.synced_folder ".", "/vagrant", disabled: true
+
+    config.vm.define "#{LOGIN}S" do |machine|
+        machine.vm.hostname = "#{LOGIN}S"
+        machine.vm.network "private_network", ip: SERVER_IP
+        machine.vm.provider :libvirt do |libvirt|
+            libvirt.memory = 1024
+            libvirt.cpus = 1
+        end
+        machine.vm.provision "ansible" do |ansible|
+            ansible.playbook = "scripts/playbook.yml"
+            ansible.extra_vars = { node_ip: SERVER_IP }
+        end
+    end
+end

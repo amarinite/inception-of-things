@@ -1,0 +1,13 @@
+# Provisions the P2 VM
+- name: K3s server with three apps
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Check connection to VM
+      ansible.builtin.ping:
+
+    - name: Print test message
+      ansible.builtin.debug:
+        msg: "Ansible test running on {{ inventory_hostname }}"
