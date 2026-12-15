@@ -8,8 +8,9 @@ Run `make init` the first time, then `make up` and `make down` day to day.
 
 | Command | What it does |
 |---|---|
-| `make init` | Checks the computer, downloads the base image, creates the VM and boots it |
-| `make up` | Boots a VM already created with `make init` |
+| `make init` | Checks the computer, downloads the base image, creates the VM, boots it and provisions it |
+| `make up` | Boots a VM already created with `make init` and waits until SSH answers |
+| `make provision` | Runs the Ansible playbook in the running VM. `make init` does it once; run it again after changing `ansible/` or if provisioning failed |
 | `make check` | Only checks that the computer can run the VM |
 | `make ssh` | Connects to the running VM |
 | `make down` | Shuts the VM down, keeping its disk |
