@@ -15,7 +15,7 @@ ENV["VAGRANT_NO_PARALLEL"] = "true"
 
 Vagrant.configure("2") do |config|
   config.vm.box = "debian-trixie"
-  config.vm.box_url = "file:///mnt/repo/vagrant_box/debian-trixie.box"
+  config.vm.box_url = "file://debian-trixie.box"
   config.vm.box_check_update = false
   config.vm.synced_folder ".", "/vagrant", disabled: true
 
