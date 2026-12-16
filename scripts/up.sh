@@ -43,7 +43,3 @@ done
 ssh "${SSH_OPTS[@]}" -o BatchMode=yes "$VM_USER@127.0.0.1" true 2>/dev/null \
   || die "SSH didn't answer after 5 minutes. See $SERIAL_LOG"
 ok "SSH is up"
-
-ssh "${SSH_OPTS[@]}" "$VM_USER@127.0.0.1" '
-  cloud-init status --wait >/dev/null
-  cd /mnt/repo/ansible && ansible-playbook playbook.yml'
