@@ -2,10 +2,12 @@ LOGIN = ENV["USER"]
 ENV["LC_ALL"] = "en_US.UTF-8"
 ENV["VAGRANT_DEFAULT_PROVIDER"] = "libvirt"
 ENV["VAGRANT_NO_PARALLEL"] = "true"
+BOX_FILE = File.expand_path("../debian-trixie.box", __dir__)
+
 
 Vagrant.configure("2") do |config|
   config.vm.box = "debian-trixie"
-  config.vm.box_url = "file://debian-trixie.box"
+  config.vm.box_url = "file://#{BOX_FILE}"
   config.vm.box_check_update = false
   config.vm.synced_folder ".", "/vagrant", disabled: true
 
