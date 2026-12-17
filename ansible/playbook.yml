@@ -113,28 +113,28 @@
           }
 
 
-    # - name: Install Docker
-    #   ansible.builtin.apt:
-    #     name: docker.io
+    - name: Install Docker
+      ansible.builtin.apt:
+        name: docker.io
 
-    # - name: Let the user run Docker without sudo
-    #   ansible.builtin.user:
-    #     name: "{{ vm_user }}"
-    #     groups: [docker]
-    #     append: true
+    - name: Let the user run Docker without sudo
+      ansible.builtin.user:
+        name: "{{ vm_user }}"
+        groups: [docker]
+        append: true
 
-    # - name: Install kubectl (checked against its official checksum)
-    #   ansible.builtin.get_url:
-    #     url: "https://dl.k8s.io/release/{{ kubectl_version }}/bin/linux/amd64/kubectl"
-    #     checksum: "sha256:https://dl.k8s.io/release/{{ kubectl_version }}/bin/linux/amd64/kubectl.sha256"
-    #     dest: /usr/local/bin/kubectl
-    #     mode: "0755"
+    - name: Install kubectl (checked against its official checksum)
+      ansible.builtin.get_url:
+        url: "https://dl.k8s.io/release/{{ kubectl_version }}/bin/linux/amd64/kubectl"
+        checksum: "sha256:https://dl.k8s.io/release/{{ kubectl_version }}/bin/linux/amd64/kubectl.sha256"
+        dest: /usr/local/bin/kubectl
+        mode: "0755"
 
-    # - name: Install k3d
-    #   ansible.builtin.get_url:
-    #     url: "https://github.com/k3d-io/k3d/releases/download/{{ k3d_version }}/k3d-linux-amd64"
-    #     dest: /usr/local/bin/k3d
-    #     mode: "0755"
+    - name: Install k3d
+      ansible.builtin.get_url:
+        url: "https://github.com/k3d-io/k3d/releases/download/{{ k3d_version }}/k3d-linux-amd64"
+        dest: /usr/local/bin/k3d
+        mode: "0755"
 
 
     - name: Shortcut ~/repo to the shared folder
