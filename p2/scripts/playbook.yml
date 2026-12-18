@@ -1,6 +1,6 @@
-# Provisions the P2 VM
 - name: K3s server with three apps
-  hosts: all
+  hosts: 192.168.56.110
+  connection: SSH
   become: true
   gather_facts: false
 
