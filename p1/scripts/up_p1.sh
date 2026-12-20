@@ -14,6 +14,38 @@ else
     fail "Vagrantfile" "no permission: change permissions from the session outside the VM"
 fi
 
+<<<<<<< HEAD
+=======
+if [[ ! -e "$BOX_SRC" ]]; then
+    fail "Vagrant Box" "Vagrant Box not present at $BOX_SRC"
+elif [[ -r "$BOX_SRC" ]]; then
+    ok "Vagrant Box usable"
+else
+    fail "Vagrant Box" "no permission: change permissions from the session outside the VM"
+fi
+
+if [[ ! -d "$P1_DIR" ]]; then
+    echo "Creating P1 dir in home..."
+    mkdir -p "$P1_DIR"
+    ok "P1 dir created"
+fi
+
+echo "Copying Vagrantfile and K3s playbook to P1 dir..."
+cp "$VFILE_SRC" "$VFILE_DEST"
+mkdir -p "$P1_DIR/scripts"
+cp "$HOME/repo/p1/scripts/k3s.yml" "$P1_DIR/scripts/k3s.yml"
+ok "Vagrantfile and playbook copied"
+
+if [[ ! -e "$BOX_DEST" ]]; then
+    echo "Copying Vagrant Box to home dir. Should take under 30s..."
+    cp "$BOX_SRC" "$BOX_DEST"
+    ok "Vagrant Box copied"
+fi
+
+mkdir -p "$HOME/.vagrant-state/p1"
+cd "$P1_DIR"
+
+>>>>>>> 4719745c328b8bf9a38484cdabe0b551e1ec8bc4
 echo "Initiating Vagrant..."
 VAGRANT_DOTFILE_PATH="$HOME/.vagrant-state/p1" vagrant up
 ok "Machines ready: check using vagrant status"
