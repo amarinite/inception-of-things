@@ -1,9 +1,47 @@
-LOGIN = ENV["USER"]
+require "ipaddr"
+require "securerandom"
+
 ENV["LC_ALL"] = "en_US.UTF-8"
 ENV["VAGRANT_DEFAULT_PROVIDER"] = "libvirt"
 ENV["VAGRANT_NO_PARALLEL"] = "true"
-BOX_FILE = File.expand_path("../debian-trixie.box", __dir__)
 
+def env_or_default(name, default)
+  value = ENV[name].to_s.strip
+  value.empty? ? default : value
+end
+
+def valid_ipv4!(name, value)
+  ip = IPAddr.new(value)
+  abort "ERROR: #{name}=#{value} is not an IPv4 address" unless ip.ipv4? && !value.include?("/")
+  value
+rescue IPAddr::InvalidAddressError
+  abort "ERROR: #{name}=#{value} is not a valid IP"
+end
+
+# Same token for both machines; created once next to this Vagrantfile, K3S_TOKEN overrides it
+def k3s_token
+  return ENV["K3S_TOKEN"].strip unless ENV["K3S_TOKEN"].to_s.strip.empty?
+  file = File.join(__dir__, ".k3s_token")
+  File.write(file, SecureRandom.hex(32)) unless File.exist?(file)
+  File.read(file).strip
+end
+
+LOGIN     = env_or_default("VM_USER", ENV["USER"].to_s)
+abort "ERROR: VM_USER (or USER) is not set" if LOGIN.empty?
+SERVER_IP = valid_ipv4!("SERVER_IP", env_or_default("SERVER_IP", "192.168.56.110"))
+WORKER_IP = valid_ipv4!("WORKER_IP", env_or_default("WORKER_IP", "192.168.56.111"))
+abort "ERROR: SERVER_IP and WORKER_IP must be different" if SERVER_IP == WORKER_IP
+abort "ERROR: SERVER_IP and WORKER_IP must be in the same /24" unless IPAddr.new("#{SERVER_IP}/24").include?(IPAddr.new(WORKER_IP))
+K3S_TOKEN = k3s_token
+BOX_FILE  = File.expand_path("../debian-trixie.box", __dir__)
+
+# The box doesn't configure the private network itself: write a networkd file for it
+def private_network_script(ip)
+  <<-SHELL
+    printf "[Match]\\nName=ens6 enp2s0 eth1\\n\\n[Network]\\nAddress=#{ip}/24\\n" > /etc/systemd/network/20-private.network
+    networkctl reload
+  SHELL
+end
 
 Vagrant.configure("2") do |config|
   config.vm.box = "debian-trixie"
@@ -18,19 +56,21 @@ Vagrant.configure("2") do |config|
 
   config.vm.define "#{LOGIN}S" do |machine|
     machine.vm.hostname = "#{LOGIN}S"
-    machine.vm.network "private_network", ip: "192.168.56.110", auto_config: false
-    machine.vm.provision "shell", inline: <<-SHELL
-      printf "[Match]\nName=ens6 enp2s0 eth1\n\n[Network]\nAddress=192.168.56.110/24\n" > /etc/systemd/network/20-private.network
-      systemctl reload systemd-networkd
-    SHELL
+    machine.vm.network "private_network", ip: SERVER_IP, auto_config: false
+    machine.vm.provision "shell", inline: private_network_script(SERVER_IP)
+    machine.vm.provision "ansible" do |ansible|
+      ansible.playbook   = "scripts/k3s.yml"
+      ansible.extra_vars = { k3s_role: "server", node_ip: SERVER_IP, k3s_token: K3S_TOKEN }
+    end
   end
 
   config.vm.define "#{LOGIN}SW" do |machine|
     machine.vm.hostname = "#{LOGIN}SW"
-    machine.vm.network "private_network", ip: "192.168.56.111", auto_config: false
-    machine.vm.provision "shell", inline: <<-SHELL
-      printf "[Match]\nName=ens6 enp2s0 eth1\n\n[Network]\nAddress=192.168.56.111/24\n" > /etc/systemd/network/20-private.network
-      systemctl reload systemd-networkd
-    SHELL
+    machine.vm.network "private_network", ip: WORKER_IP, auto_config: false
+    machine.vm.provision "shell", inline: private_network_script(WORKER_IP)
+    machine.vm.provision "ansible" do |ansible|
+      ansible.playbook   = "scripts/k3s.yml"
+      ansible.extra_vars = { k3s_role: "worker", node_ip: WORKER_IP, server_ip: SERVER_IP, k3s_token: K3S_TOKEN }
+    end
   end
 end

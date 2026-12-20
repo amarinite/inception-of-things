@@ -4,8 +4,8 @@ set -euo pipefail
 
 source "$HOME/repo/scripts/lib.sh"
 
-VM1="jgirbau-S"
-VM2="jgirbau-SW"
+VM1="${USER}S"
+VM2="${USER}SW"
 
 export VAGRANT_DOTFILE_PATH="$HOME/.vagrant-state/p1"
 
