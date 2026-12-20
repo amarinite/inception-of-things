@@ -1,0 +1,97 @@
+# Installs K3s on the Part 1 machines (server on <login>S, agent on <login>SW).
+# Variables come from the Vagrantfile (extra_vars):
+#   k3s_role:  "server" or "worker"
+#   node_ip:   this machine's private IP
+#   server_ip: the server's IP (worker only)
+#   k3s_token: shared join secret
+
+- hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    # The private card is ens6, enp2s0 or eth1 depending on the machine: find it by its IP
+    - name: Find the private network interface
+      ansible.builtin.shell: >-
+        ip -o -4 addr show | awk -v ip="{{ node_ip }}" '$4 ~ "^"ip"/" {print $2; exit}'
+      register: iface
+      until: iface.stdout | length > 0
+      retries: 10
+      delay: 3
+      changed_when: false
+
+    # 1 GB of RAM is tight for K3s: swap keeps a memory spike from freezing the machine
+    - name: Create swap file
+      ansible.builtin.command: fallocate -l 1G /swapfile
+      args:
+        creates: /swapfile
+
+    - name: Restrict swap file permissions
+      ansible.builtin.file:
+        path: /swapfile
+        mode: "0600"
+
+    - name: Check active swap
+      ansible.builtin.command: swapon --show=NAME --noheadings
+      register: swap_active
+      changed_when: false
+
+    - name: Format and enable swap
+      ansible.builtin.shell: mkswap /swapfile && swapon /swapfile
+      when: "'/swapfile' not in swap_active.stdout"
+
+    - name: Enable swap on every boot
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        line: "/swapfile none swap sw 0 0"
+
+    - name: Install curl
+      ansible.builtin.apt:
+        name: curl
+        state: present
+        update_cache: true
+
+    # ---------- Server ----------
+    - name: Install K3s server
+      ansible.builtin.shell: curl -sfL https://get.k3s.io | sh -
+      environment:
+        K3S_TOKEN: "{{ k3s_token }}"
+        INSTALL_K3S_EXEC: >-
+          server
+          --node-ip={{ node_ip }}
+          --flannel-iface={{ iface.stdout }}
+          --write-kubeconfig-mode=644
+          --disable=traefik
+          --disable=servicelb
+          --disable=metrics-server
+      args:
+        creates: /usr/local/bin/k3s
+      when: k3s_role == "server"
+
+    - name: Wait for the API server
+      ansible.builtin.wait_for:
+        host: "{{ node_ip }}"
+        port: 6443
+        timeout: 180
+      when: k3s_role == "server"
+
+    # ---------- Worker ----------
+    - name: Wait for the server before joining
+      ansible.builtin.wait_for:
+        host: "{{ server_ip }}"
+        port: 6443
+        timeout: 300
+      when: k3s_role == "worker"
+
+    - name: Install K3s agent
+      ansible.builtin.shell: curl -sfL https://get.k3s.io | sh -
+      environment:
+        K3S_URL: "https://{{ server_ip }}:6443"
+        K3S_TOKEN: "{{ k3s_token }}"
+        INSTALL_K3S_EXEC: >-
+          agent
+          --node-ip={{ node_ip }}
+          --flannel-iface={{ iface.stdout }}
+      args:
+        creates: /usr/local/bin/k3s
+      when: k3s_role == "worker"

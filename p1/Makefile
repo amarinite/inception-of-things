@@ -1,7 +1,7 @@
 up:
 	@echo "Try running make up_p1"
 up_p1:
-	@./scripts/init_p1.sh
+	@./scripts/up_p1.sh
 
 destroy:
 	@echo "Try running make destroy_p1"
