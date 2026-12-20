@@ -33,13 +33,12 @@ if [[ ! -d "$P1_DIR" ]]; then
     mkdir -p "$P1_DIR"
     ok "P1 dir created"
 fi
-if [[ ! -e "$VFILE_DEST" ]]; then
+
 echo "Copying Vagrantfile and K3s playbook to P1 dir..."
 cp "$VFILE_SRC" "$VFILE_DEST"
 mkdir -p "$P1_DIR/scripts"
 cp "$HOME/repo/p1/scripts/k3s.yml" "$P1_DIR/scripts/k3s.yml"
 ok "Vagrantfile and playbook copied"
-fi
 
 if [[ ! -e "$BOX_DEST" ]]; then
     echo "Copying Vagrant Box to home dir. Should take under 30s..."
