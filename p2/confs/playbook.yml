@@ -1,0 +1,38 @@
+# Provisions the P2 VM
+- name: K3s server with three apps
+  hosts: all
+  # connection: SSH
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Install k3s
+      ansible.builtin.shell: |
+        curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="server" sh -s - --write-kubeconfig-mode 644 --node-ip 192.168.56.110
+      args:
+        creates: /usr/local/bin/k3s
+
+    - name: Create manifests directory in VM
+      ansible.builtin.file:
+        path: /home/vagrant/confs
+        state: directory
+        mode: "0755"
+
+    - name: Copy app manifests to VM
+      ansible.builtin.copy:
+        src: "./{{ item }}"
+        dest: "/home/vagrant/confs/{{ item }}"
+        mode: "0644"
+      loop:
+        - app1.yaml
+        - app2.yaml
+        - app3.yaml
+        - ingress.yaml
+
+    - name: Apply app manifests
+      ansible.builtin.command: "kubectl apply -f /home/vagrant/confs/{{ item }}"
+      loop:
+        - app1.yaml
+        - app2.yaml
+        - app3.yaml
+        - ingress.yaml

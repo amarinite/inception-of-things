@@ -29,7 +29,7 @@ source "qemu" "trixie_minimal" {
 	iso_checksum	= "file:https://cloud.debian.org/images/cloud/trixie/20250806-2196/SHA512SUMS"
 	disk_image		= true
 
-	memory		= 1024
+	memory		= 2048
 	cpus		= 2
 	format		= "qcow2"
 	accelerator	= "kvm"

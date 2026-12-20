@@ -1,6 +1,7 @@
 up:
 	@echo "Try running make up_p1"
 up_p1:
+	@./scripts/copy_box.sh
 	@./scripts/up_p1.sh
 
 destroy:

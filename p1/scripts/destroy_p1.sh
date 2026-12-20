@@ -25,8 +25,3 @@ if vm_exists "$VM2"; then
     vagrant destroy -f "$VM2"
     ok "$VM2 deleted"
 fi
-
-if [[ -e "$HOME/p1" ]]; then
-    rm -rf "$HOME/p1"
-    ok "P1 dir in root deleted"
-fi
