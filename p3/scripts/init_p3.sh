@@ -19,6 +19,7 @@ if k3d cluster list "$CLUSTER" >/dev/null 2>&1; then
     ok "Cluster already exists"
 else
     k3d cluster create "$CLUSTER" -p "8888:8888@loadbalancer" --wait
+        #--k3s-arg "--disable=metrics-server@server:0" \    
     ok "Cluster created"
 fi
 kubectl config use-context "k3d-$CLUSTER" >/dev/null
@@ -29,6 +30,7 @@ ok "Namespaces ready"
 
 step "Argo CD ($ARGOCD_VERSION), takes a few minutes the first time"
 kubectl apply -n argocd --server-side --force-conflicts -f "$ARGOCD_MANIFEST" >/dev/null
+kubectl scale -n argocd deployment argocd-dex-server argocd-notifications-controller --replicas=0 >/dev/null
 kubectl wait -n argocd --for=condition=available deployment --all --timeout=600s >/dev/null
 kubectl rollout status -n argocd statefulset/argocd-application-controller --timeout=600s >/dev/null
 ok "Argo CD running"
